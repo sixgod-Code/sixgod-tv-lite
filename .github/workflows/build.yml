@@ -33,14 +33,14 @@ jobs:
         run: |
           gradle assembleRelease --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/SixGodTVLite.apk
-          ls -lh dist/SixGodTVLite.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/LocalTV.apk
+          ls -lh dist/LocalTV.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SixGodTVLite-apk
-          path: dist/SixGodTVLite.apk
+          name: LocalTV-apk
+          path: dist/LocalTV.apk
 
   release:
     needs: build-apk
@@ -49,15 +49,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: SixGodTVLite-apk
+          name: LocalTV-apk
           path: dist
       - name: Rename versioned APK
         run: |
           TAG="${GITHUB_REF_NAME}"
-          mv dist/SixGodTVLite.apk "dist/SixGodTVLite-${TAG}.apk"
+          mv dist/LocalTV.apk "dist/LocalTV-${TAG}.apk"
           ls -lh dist/
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/SixGodTVLite-*.apk
+          files: dist/LocalTV-*.apk
           generate_release_notes: true

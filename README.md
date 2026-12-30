@@ -1,6 +1,6 @@
-# SixGod TV Lite — 极简纯电视遥控器客户端
+# Local TV (SixGod TV Lite) — 极简纯电视遥控器客户端
 
-专为 **低配老旧安卓电视（如小米电视 4 · Android 6.0 / 1GB RAM）** 与 **`luci-app-iptv-hub`（N1 旁路由 Rust 聚合代理网关）** 打造的超轻量 TV 客户端。
+专为 **低配老旧安卓电视（如小米电视 4 · Android 6.0 / 1GB RAM）** 与 **`luci-app-iptv-hub`（N1 旁路由 Rust 聚合代理网关）** 打造的超轻量局域网电视端（桌面显示名 **`Local TV`**，与公网直连版 **`Net TV`** 清晰区分）。
 
 ## 为什么极致轻量？
 

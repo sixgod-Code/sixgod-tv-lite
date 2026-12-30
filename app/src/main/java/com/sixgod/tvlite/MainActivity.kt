@@ -466,7 +466,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("SixGod TV Lite · 网关设置")
+            .setTitle("Local TV · 网关设置")
             .setView(container)
             .setPositiveButton("保存并同步") { _, _ ->
                 hubClient.setHubUrl(etUrl.text.toString())
