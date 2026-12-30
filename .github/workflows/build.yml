@@ -1,0 +1,63 @@
+name: Build & Release SixGod TV Lite APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Ensure Android SDK licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Build Release APK
+        run: |
+          gradle assembleRelease --no-daemon
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/SixGodTVLite.apk
+          ls -lh dist/SixGodTVLite.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SixGodTVLite-apk
+          path: dist/SixGodTVLite.apk
+
+  release:
+    needs: build-apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SixGodTVLite-apk
+          path: dist
+      - name: Rename versioned APK
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          mv dist/SixGodTVLite.apk "dist/SixGodTVLite-${TAG}.apk"
+          ls -lh dist/
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/SixGodTVLite-*.apk
+          generate_release_notes: true
