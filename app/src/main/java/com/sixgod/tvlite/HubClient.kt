@@ -13,6 +13,7 @@ data class TvChannel(
     val group: String,
     val latencyMs: Long,
     val lineCount: Int,
+    val format: String,
     val playUrl: String
 )
 
@@ -145,7 +146,10 @@ class HubClient(private val context: Context) {
                 val id = item.optString("id")
                 val name = item.optString("name")
                 if (id.isEmpty() || name.isEmpty()) continue
-                val playUrl = item.optString("play_url").ifEmpty { "$hubBase/stream/$id" }
+                val playUrl = item.optString("play_url").ifEmpty { "$hubBase/stream/$id.m3u8" }
+                val format = item.optString("format", "").ifEmpty {
+                    if (playUrl.contains(".m3u8", ignoreCase = true)) "hls" else "auto"
+                }
                 channels.add(
                     TvChannel(
                         id = id,
@@ -154,6 +158,7 @@ class HubClient(private val context: Context) {
                         group = item.optString("group", "其他频道"),
                         latencyMs = item.optLong("latency_ms", 0L),
                         lineCount = item.optInt("line_count", 1).coerceAtLeast(1),
+                        format = format,
                         playUrl = playUrl
                     )
                 )

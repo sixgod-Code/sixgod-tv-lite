@@ -18,6 +18,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -60,6 +61,8 @@ class MainActivity : AppCompatActivity() {
     private var selectedGroup: String = "全部"
     private var currentChannel: TvChannel? = null
     private var currentLineIndex: Int = 0
+    private var currentForceHls: Boolean = true
+    private var triedAltFormat: Boolean = false
     private var retryAttemptsForChannel: Int = 0
     private var lastBackPressMs: Long = 0L
 
@@ -187,6 +190,17 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val ch = currentChannel
+                // Auto fallback between HLS and Progressive when upstream stream type mismatches
+                val isFormatError = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+                if (ch != null && !triedAltFormat && isFormatError) {
+                    triedAltFormat = true
+                    currentForceHls = !currentForceHls
+                    playChannel(ch, currentLineIndex, showOsd = false, forceHlsOverride = currentForceHls)
+                    return
+                }
                 handlePlaybackFailure("线路异常 (${error.errorCodeName})")
             }
         })
@@ -259,11 +273,24 @@ class MainActivity : AppCompatActivity() {
         channelAdapter.submit(list, currentChannel?.id.orEmpty())
     }
 
-    private fun playChannel(channel: TvChannel, lineIndex: Int, showOsd: Boolean) {
+    private fun playChannel(
+        channel: TvChannel,
+        lineIndex: Int,
+        showOsd: Boolean,
+        forceHlsOverride: Boolean? = null
+    ) {
         mainHandler.removeCallbacks(retryPlayTask)
         val safeLine = if (channel.lineCount > 0) lineIndex % channel.lineCount else 0
         currentChannel = channel
         currentLineIndex = safeLine
+        if (forceHlsOverride == null) {
+            triedAltFormat = false
+            currentForceHls = channel.format == "hls" ||
+                channel.playUrl.contains(".m3u8", ignoreCase = true) ||
+                channel.format == "auto"
+        } else {
+            currentForceHls = forceHlsOverride
+        }
         hubClient.setLastChannelId(channel.id)
         channelAdapter.setPlayingId(channel.id)
 
@@ -274,10 +301,15 @@ class MainActivity : AppCompatActivity() {
             "${channel.playUrl}${sep}line=$safeLine"
         }
 
+        val itemBuilder = MediaItem.Builder().setUri(streamUrl)
+        if (currentForceHls) {
+            itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        }
+
         val exo = player ?: return
         exo.stop()
         exo.clearMediaItems()
-        exo.setMediaItem(MediaItem.fromUri(streamUrl))
+        exo.setMediaItem(itemBuilder.build())
         exo.prepare()
         exo.playWhenReady = true
 
